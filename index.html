@@ -3,1132 +3,303 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FinPlan Pro — Perencana Keuangan Usaha</title>
-  <!-- Tailwind CSS -->
+  <title>Perencana Keuangan Usaha</title>
+  <!-- Tailwind CSS untuk tampilan rapi tanpa perlu menulis banyak CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
-    }
-    .tab-active {
-      border-bottom: 2px solid #2563eb;
-      color: #2563eb;
-      font-weight: 600;
-    }
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 3px;
-    }
-    @media print {
-      .no-print {
-        display: none !important;
-      }
-      body {
-        background-color: #ffffff;
-      }
-      .print-break {
-        page-break-before: always;
-      }
-      .card-shadow {
-        box-shadow: none !important;
-        border: 1px solid #e2e8f0 !important;
-      }
-    }
-  </style>
 </head>
-<body class="antialiased min-h-screen flex flex-col">
+<body class="bg-slate-100 text-slate-800 font-sans p-4 md:p-8">
 
-  <!-- Top Navigation Bar -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-wrap items-center justify-between py-3 gap-3">
-        <!-- Brand & Business Name -->
-        <div class="flex items-center gap-3">
-          <div class="bg-blue-600 text-white p-2 rounded-lg shadow-sm">
-            <i data-lucide="trending-up" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-bold text-slate-900 tracking-tight">FinPlan Pro</span>
-              <span class="text-xs bg-blue-50 text-blue-700 font-medium px-2 py-0.5 rounded-full border border-blue-100">IDR</span>
-            </div>
-            <input 
-              type="text" 
-              id="businessNameInput" 
-              value="Kedai Kopi Nusantara"
-              placeholder="Nama Usaha Anda..."
-              class="text-xs text-slate-500 font-medium bg-transparent border-b border-transparent hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:text-slate-800 transition w-48 sm:w-64"
-              onchange="updateBusinessName(this.value)"
-            />
-          </div>
-        </div>
+  <!-- =====================================================================
+       BAGIAN 1: PENGATURAN DASAR (SILAKAN EDIT BAGIAN INI SESUAI KEBUTUHAN)
+       ===================================================================== -->
+  <script>
+    const PENGATURAN_AWAL = {
+      namaUsaha: "Usaha Maju Jaya",
+      subJudul: "Aplikasi Pencatatan Modal, Penjualan & Laba Usaha",
+      
+      // Daftar Modal Awal (CAPEX)
+      modalAwal: [
+        { nama: "Beli Peralatan & Mesin", biaya: 15000000 },
+        { nama: "Sewa Tempat 1 Tahun", biaya: 12000000 },
+        { nama: "Renovasi & Dekorasi", biaya: 5000000 }
+      ],
 
-        <!-- Action Controls -->
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center bg-slate-100 p-1 rounded-lg text-xs">
-            <span class="text-slate-500 px-2 hidden sm:inline">Preset:</span>
-            <button onclick="loadPreset('coffee')" class="px-2.5 py-1 rounded-md hover:bg-white hover:shadow-sm text-slate-700 font-medium transition">Kedai Kopi</button>
-            <button onclick="loadPreset('agency')" class="px-2.5 py-1 rounded-md hover:bg-white hover:shadow-sm text-slate-700 font-medium transition">Agensi Digital</button>
-          </div>
-          
-          <button onclick="resetData()" title="Reset Kosong" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg border border-slate-200 transition">
-            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-          </button>
-          
-          <button onclick="exportCSV()" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span>Ekspor CSV</span>
-          </button>
+      // Daftar Produk / Jasa
+      produk: [
+        { nama: "Produk A (Unggulan)", hargaJual: 25000, modalProduk: 10000, targetTerjual: 500 },
+        { nama: "Produk B (Pendamping)", hargaJual: 15000, modalProduk: 6000, targetTerjual: 300 }
+      ],
 
-          <button onclick="window.print()" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-sm transition">
-            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-            <span>Cetak / PDF</span>
-          </button>
-        </div>
+      // Daftar Biaya Operasional Bulanan (OPEX)
+      biayaBulanan: [
+        { nama: "Gaji Karyawan", biaya: 4000000 },
+        { nama: "Listrik, Air & Internet", biaya: 800000 },
+        { nama: "Biaya Promosi / Iklan", biaya: 500000 }
+      ]
+    };
+  </script>
+
+  <!-- =====================================================================
+       BAGIAN 2: TAMPILAN HALAMAN WEBSITE (HTML)
+       ===================================================================== -->
+  <div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Header / Judul -->
+    <header class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div>
+        <input type="text" id="inputNamaUsaha" onchange="ubahNamaUsaha(this.value)"
+          class="text-2xl font-bold text-blue-700 bg-transparent border-b border-dashed border-slate-300 focus:border-blue-600 focus:outline-none" />
+        <p id="teksSubJudul" class="text-sm text-slate-500 mt-1"></p>
       </div>
-
-      <!-- Navigation Tabs -->
-      <nav class="flex space-x-6 overflow-x-auto text-sm -mb-px">
-        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-active py-3 whitespace-nowrap flex items-center gap-2 transition">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-          Ringkasan Eksekutif
+      <div class="flex gap-2">
+        <button onclick="resetKeAwal()" class="px-3 py-2 text-xs bg-slate-200 hover:bg-slate-300 rounded-lg font-medium">
+          Reset Contoh
         </button>
-        <button onclick="switchTab('capex')" id="tab-capex" class="text-slate-500 hover:text-slate-800 py-3 whitespace-nowrap flex items-center gap-2 transition">
-          <i data-lucide="landmark" class="w-4 h-4"></i>
-          Modal Awal (CAPEX)
+        <button onclick="window.print()" class="px-4 py-2 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium">
+          Cetak / Simpan PDF
         </button>
-        <button onclick="switchTab('revenue')" id="tab-revenue" class="text-slate-500 hover:text-slate-800 py-3 whitespace-nowrap flex items-center gap-2 transition">
-          <i data-lucide="shopping-bag" class="w-4 h-4"></i>
-          Proyeksi Penjualan
-        </button>
-        <button onclick="switchTab('opex')" id="tab-opex" class="text-slate-500 hover:text-slate-800 py-3 whitespace-nowrap flex items-center gap-2 transition">
-          <i data-lucide="receipt" class="w-4 h-4"></i>
-          Biaya Operasional (OPEX)
-        </button>
-        <button onclick="switchTab('cashflow')" id="tab-cashflow" class="text-slate-500 hover:text-slate-800 py-3 whitespace-nowrap flex items-center gap-2 transition">
-          <i data-lucide="line-chart" class="w-4 h-4"></i>
-          Simulasi Arus Kas 12 Bulan
-        </button>
-      </nav>
-    </div>
-  </header>
-
-  <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    
-    <!-- Print Header (Only visible when printing) -->
-    <div class="hidden print:block mb-6 border-b pb-4">
-      <h1 class="text-2xl font-bold text-slate-900" id="printBusinessTitle">Laporan Perencanaan Keuangan Usaha</h1>
-      <p class="text-sm text-slate-500" id="printDate"></p>
-    </div>
-
-    <!-- KPI Summary Cards (Always visible for real-time feedback) -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
-      <!-- Total CAPEX -->
-      <div class="bg-white p-4 rounded-xl border border-slate-200 card-shadow">
-        <div class="flex items-center justify-between text-slate-500 mb-1">
-          <span class="text-xs font-medium">Modal Awal (CAPEX)</span>
-          <i data-lucide="briefcase" class="w-4 h-4 text-indigo-500"></i>
-        </div>
-        <div class="text-lg font-bold text-slate-900 truncate" id="kpi-capex">Rp 0</div>
-        <div class="text-[11px] text-slate-400 mt-1">Investasi satu kali</div>
       </div>
+    </header>
 
-      <!-- Monthly Revenue -->
-      <div class="bg-white p-4 rounded-xl border border-slate-200 card-shadow">
-        <div class="flex items-center justify-between text-slate-500 mb-1">
-          <span class="text-xs font-medium">Omzet / Bulan</span>
-          <i data-lucide="arrow-up-right" class="w-4 h-4 text-emerald-500"></i>
-        </div>
-        <div class="text-lg font-bold text-slate-900 truncate" id="kpi-revenue">Rp 0</div>
-        <div class="text-[11px] text-slate-400 mt-1">Proyeksi bulan dasar</div>
+    <!-- Ringkasan Hasil (4 Kotak Utama) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs text-slate-500">Total Modal Awal</p>
+        <p id="hasilModalAwal" class="text-xl font-bold text-slate-800 mt-1">Rp 0</p>
       </div>
-
-      <!-- Total Monthly Cost (COGS + OPEX) -->
-      <div class="bg-white p-4 rounded-xl border border-slate-200 card-shadow">
-        <div class="flex items-center justify-between text-slate-500 mb-1">
-          <span class="text-xs font-medium">Total Biaya / Bulan</span>
-          <i data-lucide="arrow-down-right" class="w-4 h-4 text-rose-500"></i>
-        </div>
-        <div class="text-lg font-bold text-slate-900 truncate" id="kpi-cost">Rp 0</div>
-        <div class="text-[11px] text-slate-400 mt-1" id="kpi-cost-detail">HPP + OPEX</div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs text-slate-500">Total Omzet / Bulan</p>
+        <p id="hasilOmzet" class="text-xl font-bold text-blue-600 mt-1">Rp 0</p>
       </div>
-
-      <!-- Net Profit -->
-      <div class="bg-white p-4 rounded-xl border border-slate-200 card-shadow">
-        <div class="flex items-center justify-between text-slate-500 mb-1">
-          <span class="text-xs font-medium">Laba Bersih / Bulan</span>
-          <i data-lucide="wallet" class="w-4 h-4 text-blue-600"></i>
-        </div>
-        <div class="text-lg font-bold text-emerald-600 truncate" id="kpi-profit">Rp 0</div>
-        <div class="text-[11px] text-slate-400 mt-1">Sebelum pajak</div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs text-slate-500">Laba Bersih / Bulan</p>
+        <p id="hasilLabaBersih" class="text-xl font-bold text-emerald-600 mt-1">Rp 0</p>
       </div>
-
-      <!-- Profit Margin -->
-      <div class="bg-white p-4 rounded-xl border border-slate-200 card-shadow">
-        <div class="flex items-center justify-between text-slate-500 mb-1">
-          <span class="text-xs font-medium">Margin Laba Bersih</span>
-          <i data-lucide="percent" class="w-4 h-4 text-amber-500"></i>
-        </div>
-        <div class="text-lg font-bold text-slate-900" id="kpi-margin">0%</div>
-        <div class="text-[11px] text-slate-400 mt-1" id="kpi-gross-margin">Margin Kotor: 0%</div>
-      </div>
-
-      <!-- BEP / Payback -->
-      <div class="bg-white p-4 rounded-xl border border-slate-200 card-shadow">
-        <div class="flex items-center justify-between text-slate-500 mb-1">
-          <span class="text-xs font-medium">Estimasi Balik Modal</span>
-          <i data-lucide="clock" class="w-4 h-4 text-purple-500"></i>
-        </div>
-        <div class="text-lg font-bold text-slate-900" id="kpi-payback">- Bulan</div>
-        <div class="text-[11px] text-slate-400 mt-1 truncate" id="kpi-bep-omzet">BEP Omzet: Rp 0</div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs text-slate-500">Estimasi Balik Modal</p>
+        <p id="hasilBalikModal" class="text-xl font-bold text-purple-600 mt-1">0 Bulan</p>
       </div>
     </section>
 
-    <!-- TAB 1: DASHBOARD OVERVIEW -->
-    <div id="view-dashboard" class="space-y-6">
-      <!-- Health Banner -->
-      <div id="health-banner" class="p-4 rounded-xl border flex items-start gap-3 bg-emerald-50 border-emerald-200 text-emerald-900">
-        <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
-        <div>
-          <h3 class="font-semibold text-sm" id="health-title">Proyeksi Keuangan Sehat</h3>
-          <p class="text-xs mt-1 text-emerald-800" id="health-desc">Usaha menghasilkan laba bersih bulanan positif dan mampu menutupi modal awal dalam kurun waktu wajar.</p>
-        </div>
+    <!-- Tabel 1: Modal Awal -->
+    <section class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-lg font-bold text-slate-800">1. Rincian Modal Awal</h2>
+        <button onclick="tambahModal()" class="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700">
+          + Tambah Modal
+        </button>
       </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Cost & Profit Breakdown Chart -->
-        <div class="bg-white p-5 rounded-xl border border-slate-200 card-shadow">
-          <h3 class="font-semibold text-slate-800 text-sm mb-1">Struktur Pendapatan Bulanan</h3>
-          <p class="text-xs text-slate-500 mb-4">Proporsi HPP, Biaya Operasional, dan Laba Bersih</p>
-          <div class="relative h-60 flex items-center justify-center">
-            <canvas id="structureChart"></canvas>
-          </div>
-        </div>
-
-        <!-- Product Contribution Table -->
-        <div class="bg-white p-5 rounded-xl border border-slate-200 card-shadow lg:col-span-2 flex flex-col">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h3 class="font-semibold text-slate-800 text-sm">Kontribusi Laba Kotor per Produk/Layanan</h3>
-              <p class="text-xs text-slate-500">Analisis performa tiap lini pendapatan</p>
-            </div>
-            <button onclick="switchTab('revenue')" class="text-xs text-blue-600 hover:underline font-medium no-print">Kelola Produk →</button>
-          </div>
-          <div class="overflow-x-auto flex-1">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-slate-200 text-slate-500 bg-slate-50">
-                  <th class="py-2.5 px-3 font-medium">Nama Produk</th>
-                  <th class="py-2.5 px-3 font-medium text-right">Target/Bln</th>
-                  <th class="py-2.5 px-3 font-medium text-right">Omzet/Bln</th>
-                  <th class="py-2.5 px-3 font-medium text-right">Laba Kotor/Bln</th>
-                  <th class="py-2.5 px-3 font-medium text-right">Margin</th>
-                </tr>
-              </thead>
-              <tbody id="dashboard-product-table" class="divide-y divide-slate-100">
-                <!-- Populated via JS -->
-              </tbody>
-            </table>
-          </div>
-        </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 border-b">
+            <tr>
+              <th class="p-2">Nama Kebutuhan</th>
+              <th class="p-2 text-right">Biaya (Rp)</th>
+              <th class="p-2 text-center w-16">Hapus</th>
+            </tr>
+          </thead>
+          <tbody id="tabelModal" class="divide-y"></tbody>
+        </table>
       </div>
+    </section>
 
-      <!-- Quick Summary Cards for CAPEX & OPEX -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 card-shadow">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="font-semibold text-slate-800 text-sm">Alokasi Modal Awal (CAPEX) Terbesar</h3>
-            <button onclick="switchTab('capex')" class="text-xs text-blue-600 hover:underline font-medium no-print">Edit CAPEX →</button>
-          </div>
-          <div id="dashboard-capex-list" class="space-y-2.5 text-xs">
-            <!-- Populated via JS -->
-          </div>
-        </div>
-
-        <div class="bg-white p-5 rounded-xl border border-slate-200 card-shadow">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="font-semibold text-slate-800 text-sm">Komponen Biaya Operasional (OPEX)</h3>
-            <button onclick="switchTab('opex')" class="text-xs text-blue-600 hover:underline font-medium no-print">Edit OPEX →</button>
-          </div>
-          <div id="dashboard-opex-list" class="space-y-2.5 text-xs">
-            <!-- Populated via JS -->
-          </div>
-        </div>
+    <!-- Tabel 2: Produk & Penjualan -->
+    <section class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-lg font-bold text-slate-800">2. Target Penjualan Produk / Bulan</h2>
+        <button onclick="tambahProduk()" class="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700">
+          + Tambah Produk
+        </button>
       </div>
-    </div>
-
-    <!-- TAB 2: CAPEX (MODAL AWAL) -->
-    <div id="view-capex" class="hidden space-y-6">
-      <div class="bg-white p-5 rounded-xl border border-slate-200 card-shadow">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Modal Awal & Investasi (CAPEX)</h2>
-            <p class="text-xs text-slate-500">Daftar kebutuhan investasi satu kali sebelum usaha mulai beroperasi (peralatan, renovasi, perizinan, deposit sewa).</p>
-          </div>
-          <button onclick="addCapex()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition self-start no-print">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            Tambah Item Modal
-          </button>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs">
-                <th class="py-3 px-3 font-semibold">Nama Item Investasi</th>
-                <th class="py-3 px-3 font-semibold">Kategori</th>
-                <th class="py-3 px-3 font-semibold text-right">Biaya (Rp)</th>
-                <th class="py-3 px-3 font-semibold text-right">Porsi (%)</th>
-                <th class="py-3 px-3 font-semibold text-center w-16 no-print">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="capex-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
-              <!-- Populated via JS -->
-            </tbody>
-            <tfoot>
-              <tr class="bg-slate-50 font-bold text-slate-900 border-t-2 border-slate-200">
-                <td colspan="2" class="py-3 px-3 text-right">Total Kebutuhan Modal Awal (CAPEX):</td>
-                <td class="py-3 px-3 text-right text-blue-600" id="capex-total-footer">Rp 0</td>
-                <td class="py-3 px-3 text-right">100%</td>
-                <td class="no-print"></td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 border-b">
+            <tr>
+              <th class="p-2">Nama Produk</th>
+              <th class="p-2 text-right">Harga Jual</th>
+              <th class="p-2 text-right">Modal/Unit (HPP)</th>
+              <th class="p-2 text-right">Target Terjual</th>
+              <th class="p-2 text-right">Untung Kotor</th>
+              <th class="p-2 text-center w-16">Hapus</th>
+            </tr>
+          </thead>
+          <tbody id="tabelProduk" class="divide-y"></tbody>
+        </table>
       </div>
-    </div>
+    </section>
 
-    <!-- TAB 3: REVENUE STREAMS -->
-    <div id="view-revenue" class="hidden space-y-6">
-      <div class="bg-white p-5 rounded-xl border border-slate-200 card-shadow">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Proyeksi Pendapatan & Harga Pokok (HPP)</h2>
-            <p class="text-xs text-slate-500">Tentukan harga jual, biaya bahan baku/produksi per unit (HPP), dan target penjualan bulanan.</p>
-          </div>
-          <button onclick="addProduct()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition self-start no-print">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            Tambah Produk / Layanan
-          </button>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs">
-                <th class="py-3 px-3 font-semibold">Nama Produk / Jasa</th>
-                <th class="py-3 px-3 font-semibold text-right">Harga Jual (Rp)</th>
-                <th class="py-3 px-3 font-semibold text-right">HPP / Unit (Rp)</th>
-                <th class="py-3 px-3 font-semibold text-right">Target Unit/Bln</th>
-                <th class="py-3 px-3 font-semibold text-right">Total Omzet/Bln</th>
-                <th class="py-3 px-3 font-semibold text-right">Laba Kotor/Bln</th>
-                <th class="py-3 px-3 font-semibold text-center w-16 no-print">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="revenue-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
-              <!-- Populated via JS -->
-            </tbody>
-            <tfoot>
-              <tr class="bg-slate-50 font-bold text-slate-900 border-t-2 border-slate-200 text-xs sm:text-sm">
-                <td colspan="4" class="py-3 px-3 text-right">Total Proyeksi Bulanan:</td>
-                <td class="py-3 px-3 text-right text-slate-900" id="rev-total-omzet">Rp 0</td>
-                <td class="py-3 px-3 text-right text-emerald-600" id="rev-total-gross">Rp 0</td>
-                <td class="no-print"></td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+    <!-- Tabel 3: Biaya Operasional Bulanan -->
+    <section class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-lg font-bold text-slate-800">3. Biaya Operasional Rutin / Bulan</h2>
+        <button onclick="tambahBiaya()" class="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700">
+          + Tambah Biaya
+        </button>
       </div>
-    </div>
-
-    <!-- TAB 4: OPEX (BIAYA OPERASIONAL) -->
-    <div id="view-opex" class="hidden space-y-6">
-      <div class="bg-white p-5 rounded-xl border border-slate-200 card-shadow">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Biaya Operasional Bulanan (OPEX)</h2>
-            <p class="text-xs text-slate-500">Pengeluaran rutin setiap bulan terlepas dari jumlah penjualan (gaji karyawan, sewa tempat, listrik, internet, pemasaran).</p>
-          </div>
-          <button onclick="addOpex()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition self-start no-print">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            Tambah Biaya Rutin
-          </button>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs">
-                <th class="py-3 px-3 font-semibold">Nama Pengeluaran</th>
-                <th class="py-3 px-3 font-semibold">Kategori</th>
-                <th class="py-3 px-3 font-semibold text-right">Biaya / Bulan (Rp)</th>
-                <th class="py-3 px-3 font-semibold text-right">Porsi (%)</th>
-                <th class="py-3 px-3 font-semibold text-center w-16 no-print">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="opex-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
-              <!-- Populated via JS -->
-            </tbody>
-            <tfoot>
-              <tr class="bg-slate-50 font-bold text-slate-900 border-t-2 border-slate-200">
-                <td colspan="2" class="py-3 px-3 text-right">Total Biaya Operasional (OPEX) / Bulan:</td>
-                <td class="py-3 px-3 text-right text-rose-600" id="opex-total-footer">Rp 0</td>
-                <td class="py-3 px-3 text-right">100%</td>
-                <td class="no-print"></td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 border-b">
+            <tr>
+              <th class="p-2">Nama Pengeluaran</th>
+              <th class="p-2 text-right">Biaya / Bulan (Rp)</th>
+              <th class="p-2 text-center w-16">Hapus</th>
+            </tr>
+          </thead>
+          <tbody id="tabelBiaya" class="divide-y"></tbody>
+        </table>
       </div>
-    </div>
+    </section>
 
-    <!-- TAB 5: 12-MONTH CASHFLOW & SIMULATION -->
-    <div id="view-cashflow" class="hidden space-y-6">
-      <!-- Scenario Controls -->
-      <div class="bg-white p-5 rounded-xl border border-slate-200 card-shadow">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Simulasi Pertumbuhan & Arus Kas 12 Bulan</h2>
-            <p class="text-xs text-slate-500">Uji ketahanan bisnis Anda dengan mengatur skenario pertumbuhan penjualan setiap bulan.</p>
-          </div>
-          
-          <div class="flex items-center gap-4 bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <div>
-              <label for="growthRateSlider" class="block text-xs font-semibold text-slate-700">
-                Pertumbuhan Penjualan / Bulan: <span id="growthRateLabel" class="text-blue-600 font-bold">5%</span>
-              </label>
-              <input 
-                type="range" 
-                id="growthRateSlider" 
-                min="-5" 
-                max="25" 
-                step="1" 
-                value="5"
-                oninput="updateGrowthRate(this.value)"
-                class="w-48 sm:w-64 accent-blue-600 cursor-pointer mt-1"
-              />
-              <div class="flex justify-between text-[10px] text-slate-400">
-                <span>-5% (Pesimis)</span>
-                <span>0% (Flat)</span>
-                <span>+10%</span>
-                <span>+25% (Agresif)</span>
-              </div>
-            </div>
-          </div>
-        </div>
+  </div>
 
-        <!-- Cashflow Chart -->
-        <div class="mt-6 h-72 w-full">
-          <canvas id="cashflowChart"></canvas>
-        </div>
-      </div>
-
-      <!-- 12-Month Table -->
-      <div class="bg-white p-5 rounded-xl border border-slate-200 card-shadow">
-        <h3 class="font-semibold text-slate-800 text-sm mb-3">Proyeksi Laporan Arus Kas (Bulan 0 s/d Bulan 12)</h3>
-        <div class="overflow-x-auto">
-          <table class="w-full text-right border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-slate-200 bg-slate-50 text-slate-600">
-                <th class="py-2.5 px-3 text-left font-semibold">Periode</th>
-                <th class="py-2.5 px-3 font-semibold">Pendapatan</th>
-                <th class="py-2.5 px-3 font-semibold">HPP</th>
-                <th class="py-2.5 px-3 font-semibold">OPEX & CAPEX</th>
-                <th class="py-2.5 px-3 font-semibold">Arus Kas Bersih</th>
-                <th class="py-2.5 px-3 font-semibold">Saldo Kas Kumulatif</th>
-              </tr>
-            </thead>
-            <tbody id="cashflow-table-body" class="divide-y divide-slate-100">
-              <!-- Populated via JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-  </main>
-
-  <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
-      <span>FinPlan Pro — Perencana Keuangan & Kelayakan Usaha</span>
-      <span>Data tersimpan otomatis di browser Anda (LocalStorage)</span>
-    </div>
-  </footer>
-
-  <!-- Application Logic -->
+  <!-- =====================================================================
+       BAGIAN 3: LOGIKA PERHITUNGAN OTOMATIS (JAVASCRIPT)
+       ===================================================================== -->
   <script>
-    // Presets Data
-    const PRESETS = {
-      coffee: {
-        businessName: "Kedai Kopi Nusantara",
-        growthRate: 5,
-        capex: [
-          { id: 1, name: "Mesin Espresso & Grinder Komersial", category: "Peralatan", amount: 35000000 },
-          { id: 2, name: "Renovasi Interior & Bar Kopi", category: "Renovasi", amount: 25000000 },
-          { id: 3, name: "Sewa Ruko Tahun Pertama", category: "Properti", amount: 30000000 },
-          { id: 4, name: "Bahan Baku Awal & Kemasan", category: "Stok Awal", amount: 7500000 },
-          { id: 5, name: "Perizinan & Kasir POS", category: "Legal & IT", amount: 4500000 }
-        ],
-        products: [
-          { id: 1, name: "Kopi Susu Gula Aren", price: 22000, cogs: 7500, units: 1200 },
-          { id: 2, name: "Americano / Espresso Based", price: 20000, cogs: 5500, units: 600 },
-          { id: 3, name: "Non-Coffee (Matcha / Cokelat)", price: 25000, cogs: 9000, units: 450 },
-          { id: 4, name: "Croissant & Pastry", price: 24000, cogs: 11000, units: 400 }
-        ],
-        opex: [
-          { id: 1, name: "Gaji 3 Barista", category: "SDM", amount: 10500000 },
-          { id: 2, name: "Listrik, Air & Internet", category: "Utilitas", amount: 2500000 },
-          { id: 3, name: "Pemasaran & Iklan Sosial Media", category: "Marketing", amount: 2000000 },
-          { id: 4, name: "Perlengkapan Kebersihan & Lainnya", category: "Operasional", amount: 1000000 }
-        ]
-      },
-      agency: {
-        businessName: "Kreatif Digital Studio",
-        growthRate: 8,
-        capex: [
-          { id: 1, name: "3 Unit Laptop Workstation", category: "Peralatan", amount: 45000000 },
-          { id: 2, name: "Pendirian PT & Legalitas", category: "Legal & IT", amount: 8500000 },
-          { id: 3, name: "Deposit Sewa Coworking / Kantor", category: "Properti", amount: 12000000 },
-          { id: 4, name: "Website & Branding Awal", category: "Marketing", amount: 5000000 }
-        ],
-        products: [
-          { id: 1, name: "Paket Manajemen Sosial Media", price: 6500000, cogs: 1500000, units: 5 },
-          { id: 2, name: "Pembuatan Website Company Profile", price: 12000000, cogs: 3000000, units: 2 },
-          { id: 3, name: "Manajemen Iklan Digital (Ads)", price: 5000000, cogs: 1000000, units: 4 }
-        ],
-        opex: [
-          { id: 1, name: "Gaji Tim Inti (2 Orang)", category: "SDM", amount: 14000000 },
-          { id: 2, name: "Sewa Ruang Kerja & Internet", category: "Properti", amount: 4500000 },
-          { id: 3, name: "Langganan Software (Adobe, Cloud, AI)", category: "Legal & IT", amount: 2200000 },
-          { id: 4, name: "Akusisi Klien & Networking", category: "Marketing", amount: 2500000 }
-        ]
-      }
-    };
+    // Ambil data yang tersimpan di browser, atau pakai PENGATURAN_AWAL jika baru pertama buka
+    let dataUsaha = JSON.parse(localStorage.getItem("data_keuangan_sederhana")) || JSON.parse(JSON.stringify(PENGATURAN_AWAL));
 
-    // State
-    let appState = JSON.parse(localStorage.getItem('finplan_pro_state')) || JSON.parse(JSON.stringify(PRESETS.coffee));
-    let structureChartInstance = null;
-    let cashflowChartInstance = null;
-
-    // Currency Formatter (IDR)
-    const formatIDR = (num) => {
-      const isNeg = num < 0;
-      const absVal = Math.round(Math.abs(num));
-      const formatted = absVal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-      return (isNeg ? "-Rp " : "Rp ") + formatted;
-    };
-
-    const formatCompactIDR = (num) => {
-      const isNeg = num < 0;
-      const abs = Math.abs(num);
-      let res = "";
-      if (abs >= 1e9) res = (abs / 1e9).toFixed(1) + " M";
-      else if (abs >= 1e6) res = (abs / 1e6).toFixed(1) + " Jt";
-      else if (abs >= 1e3) res = (abs / 1e3).toFixed(0) + " Rb";
-      else res = abs.toString();
-      return (isNeg ? "-Rp " : "Rp ") + res;
-    };
-
-    // Save State
-    function saveState() {
-      localStorage.setItem('finplan_pro_state', JSON.stringify(appState));
-      recalculateAll();
+    // Fungsi mengubah angka menjadi format Rupiah (contoh: Rp 1.500.000)
+    function formatRupiah(angka) {
+      return "Rp " + Math.round(angka).toLocaleString("id-ID");
     }
 
-    // Tab Navigation
-    function switchTab(tabName) {
-      const tabs = ['dashboard', 'capex', 'revenue', 'opex', 'cashflow'];
-      tabs.forEach(t => {
-        document.getElementById(`view-${t}`).classList.add('hidden');
-        const btn = document.getElementById(`tab-${t}`);
-        btn.classList.remove('tab-active');
-        btn.classList.add('text-slate-500');
-      });
+    // Simpan perubahan ke browser & hitung ulang semua angka
+    function simpanDanHitung() {
+      localStorage.setItem("data_keuangan_sederhana", JSON.stringify(dataUsaha));
+      tampilkanSemua();
+    }
 
-      document.getElementById(`view-${tabName}`).classList.remove('hidden');
-      const activeBtn = document.getElementById(`tab-${tabName}`);
-      activeBtn.classList.add('tab-active');
-      activeBtn.classList.remove('text-slate-500');
+    // Fungsi Ubah Nama Usaha
+    function ubahNamaUsaha(namaBaru) {
+      dataUsaha.namaUsaha = namaBaru;
+      simpanDanHitung();
+    }
 
-      // Re-render charts if visible
-      if (tabName === 'dashboard' || tabName === 'cashflow') {
-        recalculateAll();
+    // Fungsi Reset ke Data Contoh
+    function resetKeAwal() {
+      if (confirm("Kembalikan data ke contoh awal?")) {
+        dataUsaha = JSON.parse(JSON.stringify(PENGATURAN_AWAL));
+        simpanDanHitung();
       }
     }
 
-    // Business Name & Growth Rate
-    function updateBusinessName(val) {
-      appState.businessName = val || "Usaha Saya";
-      saveState();
+    // --- FUNGSI TAMBAH, EDIT, HAPUS MODAL AWAL ---
+    function tambahModal() {
+      dataUsaha.modalAwal.push({ nama: "Modal Baru", biaya: 0 });
+      simpanDanHitung();
+    }
+    function editModal(index, kolom, nilai) {
+      dataUsaha.modalAwal[index][kolom] = kolom === "biaya" ? Number(nilai) : nilai;
+      simpanDanHitung();
+    }
+    function hapusModal(index) {
+      dataUsaha.modalAwal.splice(index, 1);
+      simpanDanHitung();
     }
 
-    function updateGrowthRate(val) {
-      appState.growthRate = parseInt(val, 10);
-      document.getElementById('growthRateLabel').textContent = `${appState.growthRate}%`;
-      saveState();
+    // --- FUNGSI TAMBAH, EDIT, HAPUS PRODUK ---
+    function tambahProduk() {
+      dataUsaha.produk.push({ nama: "Produk Baru", hargaJual: 0, modalProduk: 0, targetTerjual: 0 });
+      simpanDanHitung();
+    }
+    function editProduk(index, kolom, nilai) {
+      dataUsaha.produk[index][kolom] = kolom === "nama" ? nilai : Number(nilai);
+      simpanDanHitung();
+    }
+    function hapusProduk(index) {
+      dataUsaha.produk.splice(index, 1);
+      simpanDanHitung();
     }
 
-    function loadPreset(type) {
-      appState = JSON.parse(JSON.stringify(PRESETS[type]));
-      document.getElementById('businessNameInput').value = appState.businessName;
-      document.getElementById('growthRateSlider').value = appState.growthRate;
-      document.getElementById('growthRateLabel').textContent = `${appState.growthRate}%`;
-      saveState();
+    // --- FUNGSI TAMBAH, EDIT, HAPUS BIAYA BULANAN ---
+    function tambahBiaya() {
+      dataUsaha.biayaBulanan.push({ nama: "Biaya Baru", biaya: 0 });
+      simpanDanHitung();
+    }
+    function editBiaya(index, kolom, nilai) {
+      dataUsaha.biayaBulanan[index][kolom] = kolom === "biaya" ? Number(nilai) : nilai;
+      simpanDanHitung();
+    }
+    function hapusBiaya(index) {
+      dataUsaha.biayaBulanan.splice(index, 1);
+      simpanDanHitung();
     }
 
-    function resetData() {
-      if (confirm("Kosongkan semua data perencanaan untuk memulai dari nol?")) {
-        appState = {
-          businessName: "Usaha Baru Saya",
-          growthRate: 5,
-          capex: [{ id: Date.now(), name: "Modal Peralatan Utama", category: "Peralatan", amount: 10000000 }],
-          products: [{ id: Date.now() + 1, name: "Produk Utama", price: 50000, cogs: 20000, units: 300 }],
-          opex: [{ id: Date.now() + 2, name: "Biaya Operasional Dasar", category: "Operasional", amount: 3000000 }]
-        };
-        document.getElementById('businessNameInput').value = appState.businessName;
-        document.getElementById('growthRateSlider').value = appState.growthRate;
-        document.getElementById('growthRateLabel').textContent = `${appState.growthRate}%`;
-        saveState();
-      }
-    }
+    // --- FUNGSI UTAMA MENAMPILKAN DATA & MENGHITUNG RUMUS ---
+    function tampilkanSemua() {
+      // Tampilkan Judul
+      document.getElementById("inputNamaUsaha").value = dataUsaha.namaUsaha;
+      document.getElementById("teksSubJudul").innerText = PENGATURAN_AWAL.subJudul;
 
-    // CRUD Operations: CAPEX
-    function addCapex() {
-      appState.capex.push({
-        id: Date.now(),
-        name: "Item Investasi Baru",
-        category: "Peralatan",
-        amount: 0
-      });
-      saveState();
-    }
-
-    function updateCapex(id, field, value) {
-      const item = appState.capex.find(i => i.id === id);
-      if (item) {
-        item[field] = field === 'amount' ? Math.max(0, Number(value)) : value;
-        saveState();
-      }
-    }
-
-    function deleteCapex(id) {
-      appState.capex = appState.capex.filter(i => i.id !== id);
-      saveState();
-    }
-
-    // CRUD Operations: Products
-    function addProduct() {
-      appState.products.push({
-        id: Date.now(),
-        name: "Produk / Jasa Baru",
-        price: 0,
-        cogs: 0,
-        units: 0
-      });
-      saveState();
-    }
-
-    function updateProduct(id, field, value) {
-      const item = appState.products.find(i => i.id === id);
-      if (item) {
-        item[field] = field === 'name' ? value : Math.max(0, Number(value));
-        saveState();
-      }
-    }
-
-    function deleteProduct(id) {
-      appState.products = appState.products.filter(i => i.id !== id);
-      saveState();
-    }
-
-    // CRUD Operations: OPEX
-    function addOpex() {
-      appState.opex.push({
-        id: Date.now(),
-        name: "Biaya Rutin Baru",
-        category: "Operasional",
-        amount: 0
-      });
-      saveState();
-    }
-
-    function updateOpex(id, field, value) {
-      const item = appState.opex.find(i => i.id === id);
-      if (item) {
-        item[field] = field === 'amount' ? Math.max(0, Number(value)) : value;
-        saveState();
-      }
-    }
-
-    function deleteOpex(id) {
-      appState.opex = appState.opex.filter(i => i.id !== id);
-      saveState();
-    }
-
-    // Core Financial Calculations & Rendering
-    function recalculateAll() {
-      // 1. Totals
-      const totalCapex = appState.capex.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-      
-      let totalRevenue = 0;
-      let totalCogs = 0;
-      appState.products.forEach(p => {
-        const rev = (Number(p.price) || 0) * (Number(p.units) || 0);
-        const cogs = (Number(p.cogs) || 0) * (Number(p.units) || 0);
-        totalRevenue += rev;
-        totalCogs += cogs;
-      });
-
-      const totalGrossProfit = totalRevenue - totalCogs;
-      const totalOpex = appState.opex.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-      const totalMonthlyCost = totalCogs + totalOpex;
-      const netProfit = totalGrossProfit - totalOpex;
-
-      const grossMargin = totalRevenue > 0 ? (totalGrossProfit / totalRevenue) * 100 : 0;
-      const netMargin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
-
-      // BEP Omzet = Fixed Cost (OPEX) / Gross Margin Ratio
-      const grossMarginRatio = totalRevenue > 0 ? (totalGrossProfit / totalRevenue) : 0;
-      const bepOmzet = grossMarginRatio > 0 ? totalOpex / grossMarginRatio : 0;
-
-      // 2. 12-Month Cashflow Simulation
-      const growth = (appState.growthRate || 0) / 100;
-      const cashflowData = [];
-      let cumulativeCash = -totalCapex;
-      let paybackMonth = null;
-
-      // Month 0 (Initial Investment)
-      cashflowData.push({
-        month: 0,
-        label: "Bulan 0 (Modal)",
-        revenue: 0,
-        cogs: 0,
-        expense: totalCapex,
-        netCash: -totalCapex,
-        cumulative: cumulativeCash
-      });
-
-      for (let m = 1; m <= 12; m++) {
-        const factor = Math.pow(1 + growth, m - 1);
-        const mRev = totalRevenue * factor;
-        const mCogs = totalCogs * factor;
-        const mOpex = totalOpex; // Fixed monthly OPEX
-        const mNet = mRev - mCogs - mOpex;
-        const prevCum = cumulativeCash;
-        cumulativeCash += mNet;
-
-        if (paybackMonth === null && cumulativeCash >= 0 && mNet > 0) {
-          // Interpolate exact month fraction
-          const fraction = Math.abs(prevCum) / mNet;
-          paybackMonth = ((m - 1) + fraction).toFixed(1);
-        }
-
-        cashflowData.push({
-          month: m,
-          label: `Bulan ${m}`,
-          revenue: mRev,
-          cogs: mCogs,
-          expense: mOpex,
-          netCash: mNet,
-          cumulative: cumulativeCash
-        });
-      }
-
-      // 3. Update KPI Cards
-      document.getElementById('kpi-capex').textContent = formatIDR(totalCapex);
-      document.getElementById('kpi-revenue').textContent = formatIDR(totalRevenue);
-      document.getElementById('kpi-cost').textContent = formatIDR(totalMonthlyCost);
-      document.getElementById('kpi-cost-detail').textContent = `HPP: ${formatCompactIDR(totalCogs)} | OPEX: ${formatCompactIDR(totalOpex)}`;
-      
-      const profitEl = document.getElementById('kpi-profit');
-      profitEl.textContent = formatIDR(netProfit);
-      profitEl.className = `text-lg font-bold truncate ${netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
-
-      document.getElementById('kpi-margin').textContent = `${netMargin.toFixed(1)}%`;
-      document.getElementById('kpi-gross-margin').textContent = `Margin Kotor: ${grossMargin.toFixed(1)}%`;
-
-      document.getElementById('kpi-payback').textContent = paybackMonth ? `${paybackMonth} Bulan` : (netProfit > 0 ? "> 12 Bulan" : "Belum BEP");
-      document.getElementById('kpi-bep-omzet').textContent = `BEP Omzet/Bln: ${formatCompactIDR(bepOmzet)}`;
-
-      // Update Print Header
-      document.getElementById('printBusinessTitle').textContent = `Rencana Keuangan: ${appState.businessName}`;
-      document.getElementById('printDate').textContent = `Dicetak pada: ${new Date().toLocaleDateString('id-ID', { dateStyle: 'full' })}`;
-
-      // 4. Update Health Banner
-      updateHealthBanner(netProfit, netMargin, paybackMonth, totalCapex);
-
-      // 5. Render Tables & Lists
-      renderCapexTable(totalCapex);
-      renderRevenueTable(totalRevenue, totalGrossProfit);
-      renderOpexTable(totalOpex);
-      renderDashboardLists(totalCapex, totalOpex);
-      renderCashflowTable(cashflowData);
-
-      // 6. Render Charts
-      renderStructureChart(totalCogs, totalOpex, Math.max(0, netProfit));
-      renderCashflowChart(cashflowData);
-
-      // Refresh icons
-      lucide.createIcons();
-    }
-
-    function updateHealthBanner(netProfit, netMargin, paybackMonth, totalCapex) {
-      const banner = document.getElementById('health-banner');
-      const title = document.getElementById('health-title');
-      const desc = document.getElementById('health-desc');
-
-      if (netProfit < 0) {
-        banner.className = "p-4 rounded-xl border flex items-start gap-3 bg-rose-50 border-rose-200 text-rose-900";
-        title.textContent = "Perhatian: Arus Kas Operasional Defisit (Rugi)";
-        desc.textContent = `Pengeluaran bulanan melebihi pendapatan sebesar ${formatIDR(Math.abs(netProfit))}/bulan. Pertimbangkan untuk menaikkan harga jual, menekan HPP/OPEX, atau meningkatkan target volume penjualan.`;
-      } else if (!paybackMonth && totalCapex > 0) {
-        banner.className = "p-4 rounded-xl border flex items-start gap-3 bg-amber-50 border-amber-200 text-amber-900";
-        title.textContent = "Profitabel, Namun Balik Modal > 12 Bulan";
-        desc.textContent = `Usaha menghasilkan laba bersih ${formatIDR(netProfit)}/bulan (margin ${netMargin.toFixed(1)}%), tetapi membutuhkan waktu lebih dari 1 tahun untuk menutupi modal awal sebesar ${formatIDR(totalCapex)}.`;
-      } else {
-        banner.className = "p-4 rounded-xl border flex items-start gap-3 bg-emerald-50 border-emerald-200 text-emerald-900";
-        title.textContent = "Proyeksi Keuangan Layak & Sehat";
-        desc.textContent = `Dengan laba bersih bulan dasar ${formatIDR(netProfit)} (margin ${netMargin.toFixed(1)}%) dan asumsi pertumbuhan ${appState.growthRate}%/bulan, modal awal diperkirakan kembali dalam ${paybackMonth || 0} bulan.`;
-      }
-    }
-
-    function renderCapexTable(totalCapex) {
-      const tbody = document.getElementById('capex-table-body');
-      tbody.innerHTML = appState.capex.map(item => {
-        const pct = totalCapex > 0 ? ((item.amount / totalCapex) * 100).toFixed(1) : 0;
-        return `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="py-2.5 px-3">
-              <input type="text" value="${item.name}" onchange="updateCapex(${item.id}, 'name', this.value)"
-                class="w-full bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white rounded px-2 py-1 focus:outline-none" />
-            </td>
-            <td class="py-2.5 px-3">
-              <select onchange="updateCapex(${item.id}, 'category', this.value)"
-                class="bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white rounded px-2 py-1 focus:outline-none text-slate-600">
-                ${['Peralatan', 'Renovasi', 'Properti', 'Stok Awal', 'Legal & IT', 'Marketing', 'Lainnya'].map(cat => 
-                  `<option value="${cat}" ${item.category === cat ? 'selected' : ''}>${cat}</option>`
-                ).join('')}
-              </select>
-            </td>
-            <td class="py-2.5 px-3 text-right">
-              <input type="number" value="${item.amount}" step="100000" onchange="updateCapex(${item.id}, 'amount', this.value)"
-                class="w-36 text-right bg-transparent border border-slate-200 focus:border-blue-500 focus:bg-white rounded px-2 py-1 font-medium focus:outline-none" />
-            </td>
-            <td class="py-2.5 px-3 text-right text-slate-500">${pct}%</td>
-            <td class="py-2.5 px-3 text-center no-print">
-              <button onclick="deleteCapex(${item.id})" class="text-slate-400 hover:text-rose-600 p-1 rounded transition">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-      document.getElementById('capex-total-footer').textContent = formatIDR(totalCapex);
-    }
-
-    function renderRevenueTable(totalRevenue, totalGrossProfit) {
-      const tbody = document.getElementById('revenue-table-body');
-      const dashBody = document.getElementById('dashboard-product-table');
-
-      tbody.innerHTML = appState.products.map(p => {
-        const omzet = p.price * p.units;
-        const gross = (p.price - p.cogs) * p.units;
-        return `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="py-2.5 px-3">
-              <input type="text" value="${p.name}" onchange="updateProduct(${p.id}, 'name', this.value)"
-                class="w-full min-w-[140px] bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white rounded px-2 py-1 focus:outline-none" />
-            </td>
-            <td class="py-2.5 px-3 text-right">
-              <input type="number" value="${p.price}" step="1000" onchange="updateProduct(${p.id}, 'price', this.value)"
-                class="w-28 text-right bg-transparent border border-slate-200 focus:border-blue-500 focus:bg-white rounded px-2 py-1 focus:outline-none" />
-            </td>
-            <td class="py-2.5 px-3 text-right">
-              <input type="number" value="${p.cogs}" step="500" onchange="updateProduct(${p.id}, 'cogs', this.value)"
-                class="w-28 text-right bg-transparent border border-slate-200 focus:border-blue-500 focus:bg-white rounded px-2 py-1 focus:outline-none text-slate-600" />
-            </td>
-            <td class="py-2.5 px-3 text-right">
-              <input type="number" value="${p.units}" step="10" onchange="updateProduct(${p.id}, 'units', this.value)"
-                class="w-24 text-right bg-transparent border border-slate-200 focus:border-blue-500 focus:bg-white rounded px-2 py-1 font-medium focus:outline-none" />
-            </td>
-            <td class="py-2.5 px-3 text-right font-medium text-slate-800">${formatIDR(omzet)}</td>
-            <td class="py-2.5 px-3 text-right font-semibold ${gross >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatIDR(gross)}</td>
-            <td class="py-2.5 px-3 text-center no-print">
-              <button onclick="deleteProduct(${p.id})" class="text-slate-400 hover:text-rose-600 p-1 rounded transition">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      dashBody.innerHTML = appState.products.map(p => {
-        const omzet = p.price * p.units;
-        const gross = (p.price - p.cogs) * p.units;
-        const margin = omzet > 0 ? ((gross / omzet) * 100).toFixed(0) : 0;
-        return `
+      // 1. Hitung & Tampilkan Modal Awal
+      let totalModal = 0;
+      let htmlModal = "";
+      dataUsaha.modalAwal.forEach((item, i) => {
+        totalModal += item.biaya;
+        htmlModal += `
           <tr>
-            <td class="py-2 px-3 font-medium text-slate-800">${p.name}</td>
-            <td class="py-2 px-3 text-right text-slate-600">${p.units.toLocaleString('id-ID')}</td>
-            <td class="py-2 px-3 text-right text-slate-800">${formatIDR(omzet)}</td>
-            <td class="py-2 px-3 text-right font-medium text-emerald-600">${formatIDR(gross)}</td>
-            <td class="py-2 px-3 text-right">
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700">${margin}%</span>
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      document.getElementById('rev-total-omzet').textContent = formatIDR(totalRevenue);
-      document.getElementById('rev-total-gross').textContent = formatIDR(totalGrossProfit);
-    }
-
-    function renderOpexTable(totalOpex) {
-      const tbody = document.getElementById('opex-table-body');
-      tbody.innerHTML = appState.opex.map(item => {
-        const pct = totalOpex > 0 ? ((item.amount / totalOpex) * 100).toFixed(1) : 0;
-        return `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="py-2.5 px-3">
-              <input type="text" value="${item.name}" onchange="updateOpex(${item.id}, 'name', this.value)"
-                class="w-full bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white rounded px-2 py-1 focus:outline-none" />
-            </td>
-            <td class="py-2.5 px-3">
-              <select onchange="updateOpex(${item.id}, 'category', this.value)"
-                class="bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white rounded px-2 py-1 focus:outline-none text-slate-600">
-                ${['SDM', 'Properti', 'Utilitas', 'Marketing', 'Legal & IT', 'Operasional', 'Lainnya'].map(cat => 
-                  `<option value="${cat}" ${item.category === cat ? 'selected' : ''}>${cat}</option>`
-                ).join('')}
-              </select>
-            </td>
-            <td class="py-2.5 px-3 text-right">
-              <input type="number" value="${item.amount}" step="100000" onchange="updateOpex(${item.id}, 'amount', this.value)"
-                class="w-36 text-right bg-transparent border border-slate-200 focus:border-blue-500 focus:bg-white rounded px-2 py-1 font-medium focus:outline-none" />
-            </td>
-            <td class="py-2.5 px-3 text-right text-slate-500">${pct}%</td>
-            <td class="py-2.5 px-3 text-center no-print">
-              <button onclick="deleteOpex(${item.id})" class="text-slate-400 hover:text-rose-600 p-1 rounded transition">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-      document.getElementById('opex-total-footer').textContent = formatIDR(totalOpex);
-    }
-
-    function renderDashboardLists(totalCapex, totalOpex) {
-      const capexList = document.getElementById('dashboard-capex-list');
-      const sortedCapex = [...appState.capex].sort((a, b) => b.amount - a.amount).slice(0, 4);
-      capexList.innerHTML = sortedCapex.map(item => {
-        const pct = totalCapex > 0 ? Math.round((item.amount / totalCapex) * 100) : 0;
-        return `
-          <div>
-            <div class="flex justify-between mb-1">
-              <span class="text-slate-700 font-medium truncate pr-2">${item.name}</span>
-              <span class="text-slate-900 font-semibold shrink-0">${formatIDR(item.amount)} (${pct}%)</span>
-            </div>
-            <div class="w-full bg-slate-100 rounded-full h-1.5">
-              <div class="bg-indigo-500 h-1.5 rounded-full" style="width: ${pct}%"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      const opexList = document.getElementById('dashboard-opex-list');
-      const sortedOpex = [...appState.opex].sort((a, b) => b.amount - a.amount).slice(0, 4);
-      opexList.innerHTML = sortedOpex.map(item => {
-        const pct = totalOpex > 0 ? Math.round((item.amount / totalOpex) * 100) : 0;
-        return `
-          <div>
-            <div class="flex justify-between mb-1">
-              <span class="text-slate-700 font-medium truncate pr-2">${item.name}</span>
-              <span class="text-slate-900 font-semibold shrink-0">${formatIDR(item.amount)} (${pct}%)</span>
-            </div>
-            <div class="w-full bg-slate-100 rounded-full h-1.5">
-              <div class="bg-rose-500 h-1.5 rounded-full" style="width: ${pct}%"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderCashflowTable(data) {
-      const tbody = document.getElementById('cashflow-table-body');
-      tbody.innerHTML = data.map(row => `
-        <tr class="hover:bg-slate-50 ${row.month === 0 ? 'bg-slate-50/80 font-medium' : ''}">
-          <td class="py-2.5 px-3 text-left font-medium text-slate-800">${row.label}</td>
-          <td class="py-2.5 px-3 text-slate-700">${formatIDR(row.revenue)}</td>
-          <td class="py-2.5 px-3 text-slate-500">${formatIDR(row.cogs)}</td>
-          <td class="py-2.5 px-3 text-slate-500">${formatIDR(row.expense)}</td>
-          <td class="py-2.5 px-3 font-semibold ${row.netCash >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatIDR(row.netCash)}</td>
-          <td class="py-2.5 px-3 font-bold ${row.cumulative >= 0 ? 'text-blue-600' : 'text-rose-600'}">${formatIDR(row.cumulative)}</td>
-        </tr>
-      `).join('');
-    }
-
-    function renderStructureChart(cogs, opex, netProfit) {
-      const ctx = document.getElementById('structureChart');
-      if (!ctx) return;
-
-      if (structureChartInstance) {
-        structureChartInstance.destroy();
-      }
-
-      structureChartInstance = new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-          labels: ['HPP (Bahan/Produksi)', 'Biaya Operasional (OPEX)', 'Laba Bersih'],
-          datasets: [{
-            data: [cogs, opex, netProfit],
-            backgroundColor: ['#f59e0b', '#f43f5e', '#10b981'],
-            borderWidth: 0,
-            hoverOffset: 4
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '68%',
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: {
-                boxWidth: 10,
-                font: { size: 11, family: 'Inter' }
-              }
-            },
-            tooltip: {
-              callbacks: {
-                label: (context) => ` ${context.label}: ${formatIDR(context.raw)}`
-              }
-            }
-          }
-        }
+            <td class="p-2"><input type="text" value="${item.nama}" onchange="editModal(${i}, 'nama', this.value)" class="w-full border rounded px-2 py-1"></td>
+            <td class="p-2 text-right"><input type="number" value="${item.biaya}" onchange="editModal(${i}, 'biaya', this.value)" class="w-36 text-right border rounded px-2 py-1"></td>
+            <td class="p-2 text-center"><button onclick="hapusModal(${i})" class="text-red-500 font-bold">X</button></td>
+          </tr>`;
       });
-    }
+      document.getElementById("tabelModal").innerHTML = htmlModal;
 
-    function renderCashflowChart(data) {
-      const ctx = document.getElementById('cashflowChart');
-      if (!ctx) return;
+      // 2. Hitung & Tampilkan Produk
+      let totalOmzet = 0;
+      let totalUntungKotor = 0;
+      let htmlProduk = "";
+      dataUsaha.produk.forEach((item, i) => {
+        let omzetItem = item.hargaJual * item.targetTerjual;
+        let untungItem = (item.hargaJual - item.modalProduk) * item.targetTerjual;
+        totalOmzet += omzetItem;
+        totalUntungKotor += untungItem;
 
-      if (cashflowChartInstance) {
-        cashflowChartInstance.destroy();
-      }
-
-      cashflowChartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: data.map(d => d.month === 0 ? 'M0' : `Bln ${d.month}`),
-          datasets: [
-            {
-              type: 'line',
-              label: 'Saldo Kas Kumulatif',
-              data: data.map(d => Math.round(d.cumulative)),
-              borderColor: '#2563eb',
-              backgroundColor: '#2563eb',
-              borderWidth: 2.5,
-              tension: 0.3,
-              pointRadius: 3,
-              yAxisID: 'y'
-            },
-            {
-              type: 'bar',
-              label: 'Arus Kas Bersih Bulanan',
-              data: data.map(d => Math.round(d.netCash)),
-              backgroundColor: data.map(d => d.netCash >= 0 ? 'rgba(16, 185, 129, 0.7)' : 'rgba(244, 63, 94, 0.7)'),
-              borderRadius: 4,
-              yAxisID: 'y'
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: {
-              position: 'top',
-              labels: { font: { size: 11, family: 'Inter' } }
-            },
-            tooltip: {
-              callbacks: {
-                label: (context) => ` ${context.dataset.label}: ${formatIDR(context.raw)}`
-              }
-            }
-          },
-          scales: {
-            y: {
-              grid: { color: '#f1f5f9' },
-              ticks: {
-                font: { size: 10 },
-                callback: (val) => formatCompactIDR(val)
-              }
-            },
-            x: {
-              grid: { display: false },
-              ticks: { font: { size: 10 } }
-            }
-          }
-        }
+        htmlProduk += `
+          <tr>
+            <td class="p-2"><input type="text" value="${item.nama}" onchange="editProduk(${i}, 'nama', this.value)" class="w-full min-w-[120px] border rounded px-2 py-1"></td>
+            <td class="p-2 text-right"><input type="number" value="${item.hargaJual}" onchange="editProduk(${i}, 'hargaJual', this.value)" class="w-28 text-right border rounded px-2 py-1"></td>
+            <td class="p-2 text-right"><input type="number" value="${item.modalProduk}" onchange="editProduk(${i}, 'modalProduk', this.value)" class="w-28 text-right border rounded px-2 py-1"></td>
+            <td class="p-2 text-right"><input type="number" value="${item.targetTerjual}" onchange="editProduk(${i}, 'targetTerjual', this.value)" class="w-24 text-right border rounded px-2 py-1"></td>
+            <td class="p-2 text-right font-semibold text-emerald-600">${formatRupiah(untungItem)}</td>
+            <td class="p-2 text-center"><button onclick="hapusProduk(${i})" class="text-red-500 font-bold">X</button></td>
+          </tr>`;
       });
-    }
+      document.getElementById("tabelProduk").innerHTML = htmlProduk;
 
-    // Export CSV
-    function exportCSV() {
-      let csv = `PERENCANAAN KEUANGAN USAHA: ${appState.businessName}\n\n`;
+      // 3. Hitung & Tampilkan Biaya Operasional
+      let totalBiayaOperasional = 0;
+      let htmlBiaya = "";
+      dataUsaha.biayaBulanan.forEach((item, i) => {
+        totalBiayaOperasional += item.biaya;
+        htmlBiaya += `
+          <tr>
+            <td class="p-2"><input type="text" value="${item.nama}" onchange="editBiaya(${i}, 'nama', this.value)" class="w-full border rounded px-2 py-1"></td>
+            <td class="p-2 text-right"><input type="number" value="${item.biaya}" onchange="editBiaya(${i}, 'biaya', this.value)" class="w-36 text-right border rounded px-2 py-1"></td>
+            <td class="p-2 text-center"><button onclick="hapusBiaya(${i})" class="text-red-500 font-bold">X</button></td>
+          </tr>`;
+      });
+      document.getElementById("tabelBiaya").innerHTML = htmlBiaya;
+
+      // 4. Hitung Laba Bersih & Balik Modal
+      let labaBersih = totalUntungKotor - totalBiayaOperasional;
+      let estimasiBalikModal = labaBersih > 0 ? (totalModal / labaBersih).toFixed(1) + " Bulan" : "Belum Untung";
+
+      // Tampilkan ke 4 Kotak Ringkasan Atas
+      document.getElementById("hasilModalAwal").innerText = formatRupiah(totalModal);
+      document.getElementById("hasilOmzet").innerText = formatRupiah(totalOmzet);
       
-      csv += "1. MODAL AWAL (CAPEX)\nNama Item,Kategori,Biaya (Rp)\n";
-      appState.capex.forEach(c => {
-        csv += `"${c.name}","${c.category}",${c.amount}\n`;
-      });
+      let elemenLaba = document.getElementById("hasilLabaBersih");
+      elemenLaba.innerText = formatRupiah(labaBersih);
+      elemenLaba.className = labaBersih >= 0 ? "text-xl font-bold text-emerald-600 mt-1" : "text-xl font-bold text-red-600 mt-1";
 
-      csv += "\n2. PROYEKSI PENDAPATAN\nProduk/Layanan,Harga Jual,HPP per Unit,Target Unit/Bln,Total Omzet/Bln,Laba Kotor/Bln\n";
-      appState.products.forEach(p => {
-        const omzet = p.price * p.units;
-        const gross = (p.price - p.cogs) * p.units;
-        csv += `"${p.name}",${p.price},${p.cogs},${p.units},${omzet},${gross}\n`;
-      });
-
-      csv += "\n3. BIAYA OPERASIONAL (OPEX)\nNama Pengeluaran,Kategori,Biaya/Bln (Rp)\n";
-      appState.opex.forEach(o => {
-        csv += `"${o.name}","${o.category}",${o.amount}\n`;
-      });
-
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `FinPlan_${appState.businessName.replace(/\s+/g, '_')}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      document.getElementById("hasilBalikModal").innerText = estimasiBalikModal;
     }
 
-    // Initialize App
-    window.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('businessNameInput').value = appState.businessName;
-      document.getElementById('growthRateSlider').value = appState.growthRate;
-      document.getElementById('growthRateLabel').textContent = `${appState.growthRate}%`;
-      recalculateAll();
-    });
+    // Jalankan saat halaman pertama kali dibuka
+    tampilkanSemua();
   </script>
+
 </body>
 </html>
